@@ -8,6 +8,8 @@ import pandas as pd
 
 #A0. Import the two functions from station_offset.py that you will use.
 
+from station_offset import estimate_offset, read_positions
+
 
 LAB_DIR = Path(__file__).resolve().parent
 DATA_DIR = LAB_DIR / "data"
@@ -39,6 +41,19 @@ def summarize_stations(position_files, before_date, after_date):
 
     # A. Loop over position_files. Read each file and estimate its offset.
     # Use the file stem as station_id and append one dictionary per file.
+    for each_path in position_files:
+        positions = read_positions(each_path)
+        offset = estimate_offset(positions, before_date, after_date)
+        #print(each_path.stem)
+        row = {"station_id": each_path.stem}
+        if offset is None:
+            row["status"] = "comparison_unavailable"
+        else:
+            row["status"] = "ok"
+            row.update((offset))
+        print(row)
+        rows.append(row)
+
 
     return pd.DataFrame(rows, columns=OFFSET_COLUMNS)
 
@@ -69,7 +84,7 @@ def draw_map(map_rows, output_path, before_date, after_date, saf_path=None):
     arrows = None
     if not vectors.empty:
         # C. Replace pass with a plt.quiver call and assign its result to arrows.
-        pass
+        arrows = plt.quiver(["east_km"],vectors["north_km"], ["delta_east_mm"], vectors["delta_north_km"])
     if arrows is not None:
         plt.quiverkey(arrows, 0.13, 0.785, 50, "50 mm", labelpos="E", coordinates="axes")
 
@@ -117,8 +132,10 @@ def main():
     print(offsets.round(3).to_string(index=False))
 
     # B1. Read data/stations.csv into locations with pandas.
-    locations = None
+    locations = pd.read_csv(DATA_DIR / "stations.csv")
     # B2. Merge offsets and locations using the station_id column.
+    print(offsets)
+    print(locations)
     map_rows = None
     if map_rows is None:
         print("Complete B to attach station locations.")
